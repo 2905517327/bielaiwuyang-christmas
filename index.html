@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>别来无恙 · 圣诞贺卡</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(180deg, #2b3a33 0%, #4a5a4f 55%, #6b5a4a 100%);
+    font-family: "Noto Serif SC", "SimSun", serif;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 雪花层 */
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+  /* 主画面 */
+  .stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    text-align: center;
+  }
+  .stage img {
+    max-width: 88vw;
+    max-height: 72vh;
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    display: block;
+    margin: 0 auto;
+    animation: pop .8s ease;
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(.92); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* 艺术字页 */
+  .art-word {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+  }
+  .art-word .big {
+    font-size: clamp(48px, 14vw, 84px);
+    font-weight: 700;
+    letter-spacing: .18em;
+    background: linear-gradient(120deg, #f6e7c8, #e8b87a, #f6e7c8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 30px rgba(232,184,122,.35);
+    animation: glow 3s ease-in-out infinite alternate, pop .8s ease;
+  }
+  @keyframes glow {
+    from { filter: drop-shadow(0 0 6px rgba(232,184,122,.3)); }
+    to   { filter: drop-shadow(0 0 18px rgba(232,184,122,.7)); }
+  }
+  .art-word .sub {
+    margin-top: 18px;
+    color: #efe3d0;
+    font-size: 16px;
+    letter-spacing: .3em;
+    opacity: .85;
+  }
+
+  /* 底部小字 */
+  .foot {
+    position: fixed;
+    bottom: 14px;
+    width: 100%;
+    text-align: center;
+    color: rgba(255,255,255,.55);
+    font-size: 12px;
+    letter-spacing: .1em;
+    z-index: 3;
+  }
+  .hint {
+    position: fixed;
+    bottom: 34px;
+    width: 100%;
+    text-align: center;
+    color: rgba(255,255,255,.45);
+    font-size: 13px;
+    z-index: 3;
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes breathe { 50% { opacity: .25; } }
+
+  /* 音乐按钮 */
+  #musicBtn {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.25);
+    color: #fff;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    font-size: 18px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow"></canvas>
+
+<div class="stage" id="stage"></div>
+
+<div class="hint">轻点页面 · 继续翻看</div>
+<div class="foot">同人周边 · 非商用</div>
+
+<button id="musicBtn" title="播放/暂停音乐">♪</button>
+<audio id="bgm" src="img/bgm.mp3" loop></audio>
+
+<script>
+  // 顺序：0 水晶球 → 1 艺术字 → 2 zhuang → 3 gu → 4 birthday
+  const slides = [
+    { type: "img", src: "img/snowglobe.jpg" },
+    { type: "text" },
+    { type: "img", src: "img/zhuang.jpg" },
+    { type: "img", src: "img/gu.jpg" },
+    { type: "img", src: "img/birthday.jpg" }
+  ];
+  let cur = 0;
+  const stage = document.getElementById("stage");
+
+  function render() {
+    const s = slides[cur];
+    if (s.type === "img") {
+      stage.innerHTML = `< img src="${s.src}" alt="照片">`;
+    } else {
+      stage.innerHTML = `
+        <div class="art-word">
+          <div class="big">别来无恙</div>
+          <div class="sub">MERRY CHRISTMAS</div>
+        </div>`;
+    }
+  }
+  render();
+
+  // 点击切换（音乐按钮不触发切换）
+  document.body.addEventListener("click", (e) => {
+    if (e.target.id === "musicBtn") return;
+    cur = (cur + 1) % slides.length;
+    render();
+  });
+
+  // 音乐
+  const bgm = document.getElementById("bgm");
+  const musicBtn = document.getElementById("musicBtn");
+  musicBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (bgm.paused) { bgm.play(); musicBtn.textContent = "♫"; }
+    else { bgm.pause(); musicBtn.textContent = "♪"; }
+  });
+
+  // 飘雪
+  const cv = document.getElementById("snow");
+  const ctx = cv.getContext("2d");
+  let flakes = [];
+  function resize() {
+    cv.width = innerWidth;
+    cv.height = innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  function makeFlake() {
+    return {
+      x: Math.random() * cv.width,
+      y: Math.random() * -cv.height,
+      r: Math.random() * 3 + 1.5,
+      speed: Math.random() * 1.2 + .4,
+      drift: Math.random() * .8 - .4,
+      opacity: Math.random() * .6 + .3
+    };
+  }
+  for (let i = 0; i < 80; i++) flakes.push(makeFlake());
+  function loop() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    flakes.forEach(f => {
+      f.y += f.speed;
+      f.x += f.drift;
+      if (f.y > cv.height) { Object.assign(f, makeFlake(), { y: -5 }); }
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${f.opacity})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  }
+  loop();
+</script>
+</body>
+</html>
